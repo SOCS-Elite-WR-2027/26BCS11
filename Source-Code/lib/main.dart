@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/dashboard_screen.dart';
+import 'app.dart';
 import 'theme/zootrail_theme.dart';
 
 void main() {
@@ -16,15 +16,7 @@ class ZooTrailApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ZooTrailTheme.light(),
       darkTheme: ZooTrailTheme.dark(),
-      home: Scaffold(
-        appBar: AppBar(title: const Text('ZooTrail')),
-        body: DashboardScreen(
-          onOpenMap: () {},
-          onOpenFeeding: () {},
-          onOpenConservation: () {},
-          onOpenAnimal: (_) {},
-        ),
-      ),
+      home: const ZooTrailShell(),
     );
   }
 }
