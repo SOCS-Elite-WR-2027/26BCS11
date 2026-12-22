@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
-import 'data/demo_park_data.dart';
+import 'data/zootrail_database.dart';
 import 'models/zootrail_models.dart';
 import 'screens/animal_detail_screen.dart';
+import 'screens/conservation_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/feeding_screen.dart';
 import 'screens/map_screen.dart';
-import 'widgets/state_views.dart';
+import 'screens/privacy_settings_screen.dart';
+import 'screens/stories_screen.dart';
+import 'services/notification_service.dart';
 
 class ZooTrailShell extends StatefulWidget {
   const ZooTrailShell({super.key});
@@ -14,6 +18,8 @@ class ZooTrailShell extends StatefulWidget {
 }
 
 class _ZooTrailShellState extends State<ZooTrailShell> {
+  final _db = ZooTrailDatabase.instance;
+  final _notifications = NotificationService();
   int _selectedIndex = 0;
 
   void _openAnimal(AnimalProfile animal) {
@@ -25,7 +31,7 @@ class _ZooTrailShellState extends State<ZooTrailShell> {
   }
 
   void _onSelectExhibit(Exhibit exhibit) {
-    final matching = DemoParkData.animals.where((a) => a.exhibitId == exhibit.id);
+    final matching = _db.animals.where((a) => a.exhibitId == exhibit.id);
     if (matching.isNotEmpty) {
       _openAnimal(matching.first);
     } else {
@@ -33,6 +39,20 @@ class _ZooTrailShellState extends State<ZooTrailShell> {
         SnackBar(content: Text('${exhibit.name}: ${exhibit.description}')),
       );
     }
+  }
+
+  void _toggleReminder(FeedingEvent event) {
+    final on = _notifications.toggleReminder(event);
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          on
+              ? 'Reminder set for ${event.title} (${event.time})'
+              : 'Reminder removed for ${event.title}',
+        ),
+      ),
+    );
   }
 
   @override
@@ -45,25 +65,16 @@ class _ZooTrailShellState extends State<ZooTrailShell> {
         onOpenAnimal: _openAnimal,
       ),
       MapScreen(
-        exhibits: DemoParkData.exhibits,
-        paths: DemoParkData.paths,
+        exhibits: _db.exhibits,
+        paths: _db.paths,
         onSelectExhibit: _onSelectExhibit,
       ),
-      const ZooEmptyView(
-        title: 'Feeding Times',
-        message: 'Schedule & keeper controls coming in the next milestone.',
-        icon: Icons.schedule,
+      FeedingScreen(
+        reminders: _notifications.activeReminderIds,
+        onToggleReminder: _toggleReminder,
       ),
-      const ZooEmptyView(
-        title: 'Audio Stories',
-        message: 'Audio stories & transcripts coming in the next milestone.',
-        icon: Icons.headphones,
-      ),
-      const ZooEmptyView(
-        title: 'Conservation',
-        message: 'Conservation projects & pledges coming in the next milestone.',
-        icon: Icons.eco_outlined,
-      ),
+      const StoriesScreen(),
+      const ConservationScreen(),
     ];
 
     const titles = [
@@ -75,7 +86,22 @@ class _ZooTrailShellState extends State<ZooTrailShell> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(titles[_selectedIndex])),
+      appBar: AppBar(
+        title: Text(titles[_selectedIndex]),
+        actions: [
+          IconButton(
+            tooltip: 'Privacy & Safety',
+            icon: const Icon(Icons.shield_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PrivacySettingsScreen(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
